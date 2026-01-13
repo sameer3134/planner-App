@@ -241,6 +241,12 @@ export default function Planner() {
                                         value={destination}
                                         onChange={(e) => setDestination(e.target.value)}
                                         placeholder="e.g. Paris, Tokyo, Bangalore"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                handleGenerate();
+                                            }
+                                        }}
                                         className="w-full p-4 bg-neutral-100 dark:bg-neutral-800 rounded-xl outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-neutral-800 transition-all font-medium"
                                     />
                                 </div>

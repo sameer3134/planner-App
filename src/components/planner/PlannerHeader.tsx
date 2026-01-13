@@ -44,6 +44,12 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                             <input
                                 value={destination}
                                 onChange={(e) => setDestination(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        onRegenerate();
+                                    }
+                                }}
                                 className="text-lg lg:text-xl font-bold bg-transparent outline-none placeholder-zinc-300 w-full sm:w-[200px] lg:w-[300px] border-b border-dashed border-zinc-300 hover:border-zinc-400 focus:border-blue-500 transition-colors pb-0.5"
                                 placeholder="Where to? (e.g. Paris)"
                             />
@@ -76,6 +82,12 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                                 const val = e.target.value;
                                 setTravelers(val === '' ? '' : Number(val));
                             }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && onRegenerate) {
+                                    e.preventDefault();
+                                    onRegenerate();
+                                }
+                            }}
                             className="w-12 bg-transparent text-sm font-bold outline-none text-center"
                         />
                         <span className="text-sm font-medium text-zinc-500 pr-1">Ppl</span>
@@ -98,6 +110,12 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             setDuration(val === '' ? '' : Number(val));
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && onRegenerate) {
+                                                e.preventDefault();
+                                                onRegenerate();
+                                            }
                                         }}
                                         onBlur={(e) => {
                                             const val = Number(e.target.value);
