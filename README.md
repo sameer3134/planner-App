@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
 
-First, run the development server:
+Thought for 1s
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To turn WanderPlan from a beautiful prototype into a fully functional live product, you need to integrate specific APIs that handle the "Brain," the "Data," and the "Storage."
 
-## Learn More
+Here is the breakdown of the exact APIs you need:
 
-To learn more about Next.js, take a look at the following resources:
+1. The "Genius" (AI & Itinerary Generation)
+Since users want a "Design your journey in seconds" experience, you need an AI to generate the actual schedule.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Google Gemini API (Recommended): Great for multimodal travel data and very fast.
+OpenAI API (GPT-4o): Excellent for highly structured JSON responses (perfect for our 
+DayItinerary
+ type).
+Use for: Generating the initial 3-7 day plan based on the destination.
+2. The "Eyes" (Maps & Location Data)
+For the map on the right and the search input suggestions.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Google Maps Platform:
+Maps SDK: To display the interactive map with pins.
+Places API: For the "Search for places" autocomplete and to get ratings/photos/opening hours of spots.
+Distance Matrix API: To calculate travel time between activities (to make your "Time Recalculation" accurate).
+3. The "Stay" (Hotel Search)
+To make the "Hotel Preference Modal" work with real prices and availability.
 
-## Deploy on Vercel
+Amadeus for Developers API: Provides real-time hotel searching, prices, and room availability.
+RapidAPI (Booking.com or TripAdvisor API): Good fallback if you want specific reviews or photos.
+Use for: Populating the 
+HotelSearchModal
+ with real hotels in the chosen city.
+4. The "Photos" (Visual Aesthetics)
+To make the Dashboard and Itinerary look premium with real images.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Unsplash API: To get high-quality "Hero" images of cities (like the Paris/Tokyo images in your Dashboard).
+Google Places Photos: To get specific photos of the restaurants and landmarks in the itinerary.
+5. The "Brain & Memory" (Auth & Database)
+To make "Save Plan" and "Sign In" actually store data forever.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Supabase (Recommended):
+Auth: Handles the Login/Signup flow.
+PostgreSQL Database: To store the itinerary JSON and budget data for every user.
+Clerk: If you want an even easier, "no-code" style authentication UI.
