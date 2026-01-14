@@ -2,12 +2,26 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Navigation, Mail, Lock, ArrowRight, Github, Chrome } from 'lucide-react';
+import { Navigation, Mail, Lock, ArrowRight, Chrome } from 'lucide-react';
 import Link from 'next/link';
+import { auth, googleProvider } from '../../../lib/firebase';
+import { signInWithPopup } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const router = useRouter();
+
+    const handleGoogleLogin = async () => {
+        try {
+            await signInWithPopup(auth, googleProvider);
+            router.push('/dashboard');
+        } catch (error: any) {
+            console.error(error);
+            alert("Google Sign-In failed. Please try again.");
+        }
+    };
 
     return (
         <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 flex items-center justify-center p-4">
@@ -70,12 +84,9 @@ export default function LoginPage() {
                         <span className="relative px-4 text-xs font-bold text-zinc-400 bg-white dark:bg-neutral-900 uppercase tracking-widest">Or continue with</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <button className="flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
-                            <Chrome className="w-4 h-4" /> Google
-                        </button>
-                        <button className="flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
-                            <Github className="w-4 h-4" /> GitHub
+                    <div className="flex flex-col gap-4">
+                        <button onClick={handleGoogleLogin} className="w-full flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
+                            <Chrome className="w-4 h-4" /> Sign in with Google
                         </button>
                     </div>
                 </div>

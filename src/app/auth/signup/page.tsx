@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Navigation, Mail, Lock, User, ArrowRight, Github, Chrome } from 'lucide-react';
+import { Navigation, Mail, Lock, User, ArrowRight, Chrome } from 'lucide-react';
 import Link from 'next/link';
 
 export default function SignupPage() {
@@ -82,12 +82,9 @@ export default function SignupPage() {
                         <span className="relative px-4 text-xs font-bold text-zinc-400 bg-white dark:bg-neutral-900 uppercase tracking-widest">Or sign up with</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <button className="flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
-                            <Chrome className="w-4 h-4" /> Google
-                        </button>
-                        <button className="flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
-                            <Github className="w-4 h-4" /> GitHub
+                    <div className="flex flex-col gap-4">
+                        <button className="w-full flex items-center justify-center gap-2 py-3 border border-zinc-200 dark:border-zinc-800 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors font-semibold text-sm">
+                            <Chrome className="w-4 h-4" /> Sign up with Google
                         </button>
                     </div>
                 </div>

@@ -1,5 +1,6 @@
+import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { Navigation, Search, Calendar, ArrowRight, Wallet, RefreshCw, Users } from 'lucide-react';
+import { Navigation, Search, Calendar, ArrowRight, Wallet, RefreshCw, Users, LogOut, User } from 'lucide-react';
 
 interface PlannerHeaderProps {
     destination: string;
@@ -14,6 +15,7 @@ interface PlannerHeaderProps {
     setTravelers: (val: number | string) => void;
     onRegenerate?: () => void;
     isGenerating?: boolean;
+    onSave?: () => void;
 }
 
 export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
@@ -28,11 +30,15 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
     travelers,
     setTravelers,
     onRegenerate,
-    isGenerating
+    isGenerating,
+    onSave
 }) => {
+    const { user, logout } = useAuth();
+
     return (
         <header className="min-h-[80px] py-4 bg-white dark:bg-neutral-900 border-b border-zinc-200 dark:border-zinc-800 flex flex-col lg:flex-row items-center justify-between px-4 lg:px-8 flex-shrink-0 z-10 shadow-sm gap-4">
             <div className="flex flex-col sm:flex-row items-center gap-4 lg:gap-6 w-full lg:w-auto">
+                {/* ... existing input fields ... */}
                 <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-600/20 shrink-0 hidden sm:flex">
                     <Navigation className="w-5 h-5" />
                 </div>
@@ -47,7 +53,7 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                         e.preventDefault();
-                                        onRegenerate();
+                                        onRegenerate && onRegenerate();
                                     }
                                 }}
                                 className="text-lg lg:text-xl font-bold bg-transparent outline-none placeholder-zinc-300 w-full sm:w-[200px] lg:w-[300px] border-b border-dashed border-zinc-300 hover:border-zinc-400 focus:border-blue-500 transition-colors pb-0.5"
@@ -173,13 +179,40 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                     </div>
                 </div>
             </div>
+
             <div className="flex items-center gap-3 w-full lg:w-auto justify-end">
-                <button className="px-4 py-2 text-xs lg:text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 rounded-lg transition-colors">Export PDF</button>
-                <Link href="/auth/login">
-                    <button className="px-5 py-2 bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black rounded-lg text-xs lg:text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2">
-                        <Wallet className="w-4 h-4 shrink-0" /> Save Plan
-                    </button>
-                </Link>
+                {/* <button className="px-4 py-2 text-xs lg:text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 rounded-lg transition-colors">Export PDF</button> */}
+
+                {user ? (
+                    <div className="flex items-center gap-2">
+                        <Link href="/dashboard">
+                            <button className="px-4 py-2 text-xs lg:text-sm font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 rounded-lg transition-colors flex items-center gap-2">
+                                <Navigation className="w-4 h-4" /> Dashboard
+                            </button>
+                        </Link>
+                        <button
+                            onClick={onSave}
+                            className="px-5 py-2 bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black rounded-lg text-xs lg:text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+                        >
+                            <Wallet className="w-4 h-4 shrink-0" /> Save Plan
+                        </button>
+                        <div className="flex items-center gap-2 pl-2 border-l border-zinc-200 dark:border-zinc-800 ml-2">
+                            <button
+                                onClick={() => logout()}
+                                className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                                title="Sign Out"
+                            >
+                                <LogOut className="w-4 h-4" />
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <Link href="/auth/login">
+                        <button className="px-5 py-2 bg-zinc-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black rounded-lg text-xs lg:text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2">
+                            <User className="w-4 h-4 shrink-0" /> Sign In Required to save plan
+                        </button>
+                    </Link>
+                )}
             </div>
         </header>
     );

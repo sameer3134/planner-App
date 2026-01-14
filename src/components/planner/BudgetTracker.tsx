@@ -79,17 +79,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
                     </div>
                 </div>
 
-                {/* Transport */}
-                <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-semibold text-zinc-500">
-                        <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-indigo-500"></div> Transport</span>
-                        <span>{budget > 0 ? Math.round((breakdown.transport / budget) * 100) : 0}%</span>
-                        <span className="ml-auto text-zinc-400 font-normal">₹{breakdown.transport}</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
-                        <div style={{ width: `${budget > 0 ? (breakdown.transport / budget) * 100 : 0}%` }} className="h-full bg-indigo-500 rounded-full" />
-                    </div>
-                </div>
+
 
                 {/* Entry/Visits */}
                 <div className="space-y-2">

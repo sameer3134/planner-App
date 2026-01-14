@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Navigation,
@@ -19,52 +19,77 @@ import {
     ChevronRight,
     Compass,
     Settings,
-    Heart
+    Heart,
+    LogOut
 } from 'lucide-react';
 import Link from 'next/link';
 
-const SAVED_PLANS = [
-    {
-        id: '1',
-        title: 'Garden City Expedition',
-        destination: 'Bangalore, India',
-        date: '15 Jan - 18 Jan 2026',
-        duration: '4 Days',
-        budget: '₹45,000',
-        status: 'Upcoming',
-        image: 'https://images.unsplash.com/photo-1596760411116-71402c0ad321?q=80&w=2070&auto=format&fit=crop',
-        participants: 2,
-        completion: 85
-    },
-    {
-        id: '2',
-        title: 'Parisian Nights & Lights',
-        destination: 'Paris, France',
-        date: '20 May - 27 May 2026',
-        duration: '8 Days',
-        budget: '₹2,50,000',
-        status: 'Draft',
-        image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?q=80&w=2073&auto=format&fit=crop',
-        participants: 1,
-        completion: 30
-    },
-    {
-        id: '3',
-        title: 'Neon Tokyo Escape',
-        destination: 'Tokyo, Japan',
-        date: '10 Mar - 12 Mar 2026',
-        duration: '3 Days',
-        budget: '₹85,000',
-        status: 'Completed',
-        image: 'https://images.unsplash.com/photo-1540959733332-e94e270b4d82?q=80&w=1770&auto=format&fit=crop',
-        participants: 4,
-        completion: 100
-    }
-];
+import { db } from '@/lib/firebase';
+import { collection, query, where, onSnapshot, orderBy, deleteDoc, doc } from 'firebase/firestore';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter } from 'next/navigation';
+import { Trash2, Loader2 } from 'lucide-react';
+
+// ... existing imports ...
 
 export default function DashboardPage() {
     const [view, setView] = useState<'grid' | 'list'>('grid');
     const [activeTab, setActiveTab] = useState('All');
+    const [plans, setPlans] = useState<any[]>([]);
+    const [loadingPlans, setLoadingPlans] = useState(true);
+    const { user, loading, logout } = useAuth();
+    const router = useRouter();
+
+    useEffect(() => {
+        if (loading) return;
+        if (!user) {
+            router.push('/auth/login');
+            return;
+        }
+
+        const q = query(
+            collection(db, "plans"),
+            where("userId", "==", user.uid)
+            // orderBy("createdAt", "desc") // Requires index, skip for now or handle later
+        );
+
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const fetchedPlans = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setPlans(fetchedPlans);
+            setLoadingPlans(false);
+        });
+
+        return () => unsubscribe();
+    }, [user, loading, router]);
+
+    const handleDelete = async (e: React.MouseEvent, id: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (confirm("Are you sure you want to delete this plan?")) {
+            await deleteDoc(doc(db, "plans", id));
+        }
+    };
+
+
+    // Loading State
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-[#050505]">
+                <div className="flex flex-col items-center gap-4 animate-in fade-in zoom-in duration-500">
+                    <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-2xl shadow-blue-600/20">
+                        <Navigation className="w-8 h-8 animate-pulse" />
+                    </div>
+                    <div className="flex items-center gap-2 text-zinc-400 font-bold text-sm">
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                        <span>Loading your dashboard...</span>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-neutral-50 dark:bg-[#050505] text-zinc-900 dark:text-zinc-100 font-sans selection:bg-blue-100 selection:text-blue-900">
@@ -78,20 +103,26 @@ export default function DashboardPage() {
                 </div>
 
                 <nav className="flex-1 w-full space-y-2">
-                    <SidebarItem icon={<LayoutGrid size={20} />} label="Dashboard" active />
-                    <SidebarItem icon={<Calendar size={20} />} label="My Plans" />
-                    <SidebarItem icon={<Compass size={20} />} label="Discover" />
-                    <SidebarItem icon={<Heart size={20} />} label="Favorites" />
+                    <SidebarItem icon={<Calendar size={20} />} label="My Plans" active />
                 </nav>
 
                 <div className="w-full space-y-6">
                     <SidebarItem icon={<Settings size={20} />} label="Settings" />
                     <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-3 px-2">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 shadow-inner" />
-                        <div className="hidden lg:block">
-                            <p className="text-xs font-bold leading-none">Alex Rivera</p>
-                            <p className="text-[10px] text-zinc-400 font-medium pt-1">Pro Member</p>
+                        {user?.photoURL ? (
+                            <img src={user.photoURL} className="w-10 h-10 rounded-xl shadow-inner object-cover" alt="Profile" />
+                        ) : (
+                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 shadow-inner flex items-center justify-center text-white font-bold">
+                                {user?.displayName?.[0] || 'T'}
+                            </div>
+                        )}
+                        <div className="hidden lg:block flex-1 min-w-0">
+                            <p className="text-xs font-bold leading-none truncate">{user?.displayName || 'Traveler'}</p>
+                            <p className="text-[10px] text-zinc-400 font-medium pt-1 truncate">{user?.email}</p>
                         </div>
+                        <button onClick={() => logout()} className="text-zinc-400 hover:text-red-500 transition-colors p-1">
+                            <LogOut className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
             </aside>
@@ -187,22 +218,30 @@ export default function DashboardPage() {
                         view === 'grid' ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3" : "grid-cols-1"
                     )}>
                         <AnimatePresence>
-                            {SAVED_PLANS.map((plan, index) => (
-                                <PlanCard key={plan.id} plan={plan} index={index} view={view} />
-                            ))}
+                            {loadingPlans ? (
+                                <div className="col-span-full py-20 text-center text-zinc-400">Loading your journeys...</div>
+                            ) : plans.length === 0 ? (
+                                <div className="col-span-full py-20 text-center text-zinc-400">You haven't saved any plans yet.</div>
+                            ) : (
+                                plans.map((plan, index) => (
+                                    <PlanCard key={plan.id} plan={plan} index={index} view={view} onDelete={(e: any) => handleDelete(e, plan.id)} />
+                                ))
+                            )}
 
                             {/* Empty/Add Card */}
                             {view === 'grid' && (
-                                <motion.div
-                                    whileHover={{ y: -5, borderColor: '#3b82f6' }}
-                                    className="h-full min-h-[400px] border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-[2.5rem] flex flex-col items-center justify-center p-10 cursor-pointer group transition-all bg-white/50 dark:bg-neutral-900/50 backdrop-blur-sm"
-                                >
-                                    <div className="w-20 h-20 rounded-3xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-600 transition-all duration-500">
-                                        <Plus className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" />
-                                    </div>
-                                    <h4 className="text-xl font-black mb-2 text-center tracking-tight">Expand Your World</h4>
-                                    <p className="text-sm text-zinc-400 text-center font-medium max-w-[200px]">Design a new itinerary tailored to your next dream destination.</p>
-                                </motion.div>
+                                <Link href="/">
+                                    <motion.div
+                                        whileHover={{ y: -5, borderColor: '#3b82f6' }}
+                                        className="h-full min-h-[400px] border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-[2.5rem] flex flex-col items-center justify-center p-10 cursor-pointer group transition-all bg-white/50 dark:bg-neutral-900/50 backdrop-blur-sm"
+                                    >
+                                        <div className="w-20 h-20 rounded-3xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-blue-600 transition-all duration-500">
+                                            <Plus className="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" />
+                                        </div>
+                                        <h4 className="text-xl font-black mb-2 text-center tracking-tight">Expand Your World</h4>
+                                        <p className="text-sm text-zinc-400 text-center font-medium max-w-[200px]">Design a new itinerary tailored to your next dream destination.</p>
+                                    </motion.div>
+                                </Link>
                             )}
                         </AnimatePresence>
                     </div>
@@ -228,7 +267,11 @@ function SidebarItem({ icon, label, active = false }: { icon: React.ReactNode, l
     );
 }
 
-function PlanCard({ plan, index, view }: { plan: any, index: number, view: 'grid' | 'list' }) {
+function PlanCard({ plan, index, view, onDelete }: { plan: any, index: number, view: 'grid' | 'list', onDelete: (e: any) => void }) {
+    const formattedDate = plan.createdAt ? new Date(plan.createdAt).toLocaleDateString() : 'Date N/A';
+    const participants = plan.travelers || plan.participants || 1;
+    const completion = plan.status === 'Completed' ? 100 : plan.status === 'Draft' ? 30 : 0;
+
     if (view === 'list') {
         return (
             <motion.div
@@ -257,11 +300,15 @@ function PlanCard({ plan, index, view }: { plan: any, index: number, view: 'grid
                 </div>
                 <div className="text-right px-4 hidden sm:block">
                     <p className="text-xs text-zinc-400 font-bold uppercase tracking-widest">Budget</p>
-                    <p className="text-lg font-black">{plan.budget}</p>
+                    <p className="text-lg font-black">₹{plan.budget?.toLocaleString()}</p>
                 </div>
-                <Link href="/" className="p-4 rounded-2xl bg-zinc-50 dark:bg-neutral-800 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 transition-all">
-                    <ArrowUpRight size={20} />
-                </Link>
+                <button
+                    onClick={onDelete}
+                    className="p-4 rounded-2xl bg-zinc-50 dark:bg-neutral-800 text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                    title="Delete Plan"
+                >
+                    <Trash2 size={20} />
+                </button>
             </motion.div>
         );
     }
@@ -307,14 +354,14 @@ function PlanCard({ plan, index, view }: { plan: any, index: number, view: 'grid
                         <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Duration</p>
                         <div className="flex items-center gap-2 text-sm font-black dark:text-white">
                             <Clock size={14} className="text-blue-500" />
-                            {plan.duration}
+                            {plan.duration} Days
                         </div>
                     </div>
                     <div className="space-y-1 text-right">
                         <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Budget</p>
                         <div className="flex items-center justify-end gap-2 text-sm font-black dark:text-white">
                             <CreditCard size={14} className="text-orange-500" />
-                            {plan.budget}
+                            ₹{plan.budget?.toLocaleString()}
                         </div>
                     </div>
                 </div>
@@ -322,12 +369,12 @@ function PlanCard({ plan, index, view }: { plan: any, index: number, view: 'grid
                 <div className="mb-auto">
                     <div className="flex justify-between items-center mb-2">
                         <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Discovery Progress</p>
-                        <p className="text-[10px] font-black text-blue-600">{plan.completion}%</p>
+                        <p className="text-[10px] font-black text-blue-600">{completion}%</p>
                     </div>
                     <div className="h-1.5 w-full bg-zinc-100 dark:bg-neutral-800 rounded-full overflow-hidden">
                         <motion.div
                             initial={{ width: 0 }}
-                            animate={{ width: `${plan.completion}%` }}
+                            animate={{ width: `${completion}%` }}
                             transition={{ duration: 1, delay: 0.5 }}
                             className="h-full bg-gradient-to-r from-blue-600 to-indigo-400 rounded-full"
                         />
@@ -341,22 +388,26 @@ function PlanCard({ plan, index, view }: { plan: any, index: number, view: 'grid
                                 <img src={`https://i.pravatar.cc/150?u=${i + index}`} alt="User" />
                             </div>
                         ))}
-                        {plan.participants > 3 && (
+                        {participants > 3 && (
                             <div className="w-8 h-8 rounded-full border-2 border-white dark:border-neutral-900 bg-zinc-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-bold text-zinc-400">
-                                +{plan.participants - 3}
+                                +{participants - 3}
                             </div>
                         )}
                     </div>
 
-                    <Link href="/" className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all duration-300">
+                    <Link href={`/plan/${plan.id}`} className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all duration-300">
                         Explore
                         <ArrowUpRight size={14} />
                     </Link>
                 </div>
             </div>
 
-            <button className="absolute top-4 right-4 p-2 bg-black/20 backdrop-blur-md rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all active:scale-95">
-                <MoreHorizontal size={18} />
+            <button
+                onClick={onDelete}
+                className="absolute top-4 right-4 p-2 bg-black/20 backdrop-blur-md rounded-xl text-white opacity-0 group-hover:opacity-100 transition-all active:scale-95 hover:bg-red-500/80"
+                title="Delete Plan"
+            >
+                <Trash2 size={18} />
             </button>
         </motion.div>
     );

@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { AlertModal } from "./planner/AlertModal";
 import { motion } from "framer-motion";
 import { Navigation } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, query, where, getDocs } from "firebase/firestore";
+import { useAuth } from "@/context/AuthContext";
 
 // Components
 import { PlannerHeader } from "./planner/PlannerHeader";
@@ -11,7 +16,6 @@ import { ItinerarySection } from "./planner/ItinerarySection";
 import { HotelCard } from "./planner/HotelCard";
 import { BudgetTracker } from "./planner/BudgetTracker";
 import { HotelSearchModal } from "./planner/HotelSearchModal";
-
 import { MapComponent } from "./planner/MapComponent";
 
 // Types & Data & Utils
@@ -21,24 +25,30 @@ import { cn, recalculateDayTimes } from "./planner/utils";
 import { generateItineraryAction } from "@/app/actions/generateItinerary";
 import { Loader2, Sparkles } from "lucide-react";
 
-export default function Planner() {
-    const [destination, setDestination] = useState("");
-    const [duration, setDuration] = useState<number | string>(2);
-    const [inputType, setInputType] = useState<'days' | 'dates'>('days');
-    const [dateRange, setDateRange] = useState({ start: '', end: '' });
-    const [travelers, setTravelers] = useState<number | string>(1);
+interface PlannerProps {
+    initialData?: any;
+}
 
-    const [isGenerated, setIsGenerated] = useState(false);
-    const [itinerary, setItinerary] = useState<DayItinerary[]>([]);
+export default function Planner({ initialData }: PlannerProps) {
+    const { user, loading } = useAuth();
+
+    const [destination, setDestination] = useState(initialData?.destination || "");
+    const [duration, setDuration] = useState<number | string>(initialData?.duration || 2);
+    const [inputType, setInputType] = useState<'days' | 'dates'>(initialData?.inputType || 'days');
+    const [dateRange, setDateRange] = useState(initialData?.dateRange || { start: '', end: '' });
+    const [travelers, setTravelers] = useState<number | string>(initialData?.travelers || 1);
+
+    const [isGenerated, setIsGenerated] = useState(!!initialData);
+    const [itinerary, setItinerary] = useState<DayItinerary[]>(initialData?.itinerary || []);
     const [activeDay, setActiveDay] = useState(1);
 
-    const [selectedHotel, setSelectedHotel] = useState<HotelOption | null>(MOCK_HOTELS[0]);
-    const [budget, setBudget] = useState(15000);
-    const [totalCost, setTotalCost] = useState(0);
+    const [selectedHotel, setSelectedHotel] = useState<HotelOption | null>(initialData?.selectedHotel || MOCK_HOTELS[0]);
+    const [budget, setBudget] = useState(initialData?.budget || 15000);
+    const [totalCost, setTotalCost] = useState(initialData?.totalCost || 0);
     const [isEditingBudget, setIsEditingBudget] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
 
-    const [breakdown, setBreakdown] = useState({ hotel: 0, food: 0, transport: 0, visit: 0 });
+    const [breakdown, setBreakdown] = useState(initialData?.breakdown || { hotel: 0, food: 0, transport: 0, visit: 0 });
 
     const [newPlace, setNewPlace] = useState({ name: '', cost: 0, type: 'visit' as const });
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -48,9 +58,138 @@ export default function Planner() {
     const [maxBudget, setMaxBudget] = useState(15000);
     const [roomType, setRoomType] = useState('Deluxe');
     const [isSearchingHotels, setIsSearchingHotels] = useState(false);
-    const [foundHotels, setFoundHotels] = useState<HotelOption[]>([]);
+    // If we have initial data, use its hotels if available, or fallback
+    const [foundHotels, setFoundHotels] = useState<HotelOption[]>(initialData?.foundHotels || []);
 
     const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+
+    const [alertData, setAlertData] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: string;
+        type: 'success' | 'error';
+        actionLabel?: string;
+        onAction?: () => void;
+    }>({
+        isOpen: false,
+        title: '',
+        message: '',
+        type: 'success'
+    });
+
+    const router = useRouter();
+
+    const handleSavePlan = async () => {
+        if (!user) {
+            setAlertData({
+                isOpen: true,
+                title: "Sign In Required",
+                message: "Please sign in to save your plan and access it from any device.",
+                type: 'error',
+                actionLabel: "Sign In",
+                onAction: () => router.push('/auth/login')
+            });
+            return;
+        }
+        if (itinerary.length === 0) {
+            setAlertData({
+                isOpen: true,
+                title: "Empty Itinerary",
+                message: "There is nothing to save yet. Please generate a plan first.",
+                type: 'error'
+            });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            // Helper to sanitize data (remove undefined values which Firestore hates)
+            const sanitize = <T,>(obj: T): T => JSON.parse(JSON.stringify(obj));
+
+            // 15s Timeout for network operations
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("Network timeout: Unable to reach database. Please check your internet connection.")), 15000)
+            );
+
+            // Check for existing plan for this destination by this user
+            const q = query(
+                collection(db, "plans"),
+                where("userId", "==", user.uid),
+                where("destination", "==", destination)
+            );
+
+            const querySnapshot = await Promise.race([
+                getDocs(q),
+                timeoutPromise
+            ]) as any;
+
+            if (!querySnapshot.empty) {
+                // Ensure loading is false BEFORE alert
+                setIsSaving(false);
+                setAlertData({
+                    isOpen: true,
+                    title: "Duplicate Plan",
+                    message: `You already have a saved plan for ${destination}. Please delete it from your dashboard before saving a new version.`,
+                    type: 'error',
+                    actionLabel: "Go to Dashboard",
+                    onAction: () => router.push('/dashboard')
+                });
+                return;
+            }
+
+            const displayDate = (inputType === 'dates' && dateRange.start)
+                ? `${new Date(dateRange.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} - ${new Date(dateRange.end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                : `${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}`;
+
+            const rawPlanData = {
+                userId: user.uid,
+                destination,
+                duration: Number(duration),
+                inputType, // Save input mode
+                dateRange: dateRange || { start: '', end: '' }, // Ensure no undefined keys
+                date: displayDate, // Saved for dashboard display
+                budget,
+                totalCost,
+                travelers: Number(travelers),
+                itinerary,
+                selectedHotel: selectedHotel || null, // Ensure null not undefined
+                foundHotels: foundHotels || [],
+                breakdown, // Save calculated breakdown
+                createdAt: new Date().toISOString(),
+                status: 'Draft',
+                title: `Trip to ${destination}`,
+                image: (selectedHotel?.image) || foundHotels?.[0]?.image || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1200"
+            };
+
+            // Remove any nested undefined values
+            const planData = sanitize(rawPlanData);
+
+            await Promise.race([
+                addDoc(collection(db, "plans"), planData),
+                timeoutPromise
+            ]);
+
+            setAlertData({
+                isOpen: true,
+                title: "Plan Saved!",
+                message: "Your specific itinerary has been securely saved to your dashboard.",
+                type: 'success',
+                actionLabel: "View Dashboard",
+                onAction: () => router.push('/dashboard')
+            });
+        } catch (error: any) {
+            console.error("Error saving plan:", error);
+            setAlertData({
+                isOpen: true,
+                title: "Save Failed",
+                message: error.message || "We couldn't save your plan at this moment. Please try again.",
+                type: 'error'
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     useEffect(() => {
         const durVal = Number(duration) || 0;
@@ -59,17 +198,14 @@ export default function Planner() {
         let b = { hotel: 0, food: 0, transport: 0, visit: 0 };
         itinerary.forEach(day => {
             day.places.forEach(p => {
-                // Costs for activities, food, and transport are typically per person
                 const cost = p.cost * travVal;
                 if (p.type === 'food') b.food += cost;
                 else if (p.type === 'transport') b.transport += cost;
-                else if (p.type === 'hotel') b.hotel += cost; // Usually hotels are handled separately below, but if 'hotel' type exists in places
+                else if (p.type === 'hotel') b.hotel += cost;
                 else b.visit += cost;
             });
         });
 
-        // Hotel cost is usually per room/night. The AI returns 'pricePerNight' for the group (as requested in prompt)
-        // So we just multiply by duration.
         const selectedHotelCost = selectedHotel ? selectedHotel.pricePerNight * durVal : 0;
 
         console.log("Hotel cost calculation:", { hotelName: selectedHotel?.name, pricePerNight: selectedHotel?.pricePerNight, duration: durVal, totalHotelCost: selectedHotelCost });
@@ -77,7 +213,6 @@ export default function Planner() {
         setBreakdown(b);
         const total = b.hotel + b.food + b.transport + b.visit;
         setTotalCost(total);
-        // Always set budget to match total expenses
         setBudget(total);
         console.log("Final budget:", total, "Breakdown:", b);
     }, [itinerary, selectedHotel, duration, travelers]);
@@ -86,7 +221,6 @@ export default function Planner() {
         const durVal = Number(duration) || 0;
         if (!isGenerated || durVal === 0) return;
 
-        // Handle duration increase
         if (durVal > itinerary.length) {
             const newDays: DayItinerary[] = [];
             for (let i = itinerary.length + 1; i <= durVal; i++) {
@@ -94,10 +228,8 @@ export default function Planner() {
             }
             setItinerary([...itinerary, ...newDays]);
         }
-        // Handle duration decrease
         else if (durVal < itinerary.length && durVal > 0) {
             setItinerary(itinerary.slice(0, durVal));
-            // If active day is beyond new duration, reset to day 1
             if (activeDay > durVal) {
                 setActiveDay(1);
             }
@@ -135,10 +267,9 @@ export default function Planner() {
             if (data && data.itinerary) {
                 setItinerary(data.itinerary);
 
-                // Set hotels from AI response
                 if (data.hotels && data.hotels.length > 0) {
                     setFoundHotels(data.hotels);
-                    setSelectedHotel(data.hotels[0]); // Auto-select first recommended hotel
+                    setSelectedHotel(data.hotels[0]);
                 }
 
                 setIsGenerated(true);
@@ -146,9 +277,12 @@ export default function Planner() {
             }
         } catch (error: any) {
             console.error("Failed to generate:", error);
-            alert(`Travel Intelligence Error: ${error.message || "Unknown error"}. 
-            
-            Tip: Visit /debug to troubleshoot your API connection.`);
+            setAlertData({
+                isOpen: true,
+                title: "Generation Failed",
+                message: `Travel Intelligence Error: ${error.message || "Unknown error"}. Tip: Visit /debug to troubleshoot your API connection.`,
+                type: 'error'
+            });
         } finally {
             setIsGenerating(false);
         }
@@ -200,13 +334,22 @@ export default function Planner() {
     if (!isGenerated) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 p-4 relative">
-                {/* Sign In Button */}
-                <div className="absolute top-8 right-8">
-                    <Link href="/auth/login">
-                        <button className="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-blue-600 transition-colors bg-white dark:bg-neutral-900 px-6 py-2.5 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800">
-                            Sign In
-                        </button>
-                    </Link>
+                <div className="absolute top-8 right-8 z-10">
+                    {!loading && (
+                        user ? (
+                            <Link href="/dashboard">
+                                <button className="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-blue-600 transition-colors bg-white dark:bg-neutral-900 px-6 py-2.5 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
+                                    <Navigation className="w-4 h-4" /> Dashboard
+                                </button>
+                            </Link>
+                        ) : (
+                            <Link href="/auth/login">
+                                <button className="text-sm font-bold text-zinc-600 dark:text-zinc-400 hover:text-blue-600 transition-colors bg-white dark:bg-neutral-900 px-6 py-2.5 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                                    Sign In
+                                </button>
+                            </Link>
+                        )
+                    )}
                 </div>
 
                 {isGenerating ? (
@@ -340,6 +483,7 @@ export default function Planner() {
                 setTravelers={setTravelers}
                 onRegenerate={handleGenerate}
                 isGenerating={isGenerating}
+                onSave={handleSavePlan}
             />
 
             <main className="flex-1 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-[380px_1fr_400px] gap-6 overflow-y-auto lg:overflow-hidden h-full">
@@ -412,6 +556,16 @@ export default function Planner() {
                 travelers={Number(travelers) || 1}
             />
 
+            <AlertModal
+                isOpen={alertData.isOpen}
+                onClose={() => setAlertData(prev => ({ ...prev, isOpen: false }))}
+                title={alertData.title}
+                message={alertData.message}
+                type={alertData.type}
+                actionLabel={alertData.actionLabel}
+                onAction={alertData.onAction}
+            />
+
             {/* Loading Overlay during Regeneration */}
             {isGenerating && isGenerated && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center animate-in fade-in duration-300">
@@ -428,6 +582,22 @@ export default function Planner() {
                             <Loader2 className="w-4 h-4 animate-spin" />
                             <span>Processing with Gemini Pro</span>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Saving Loading Overlay */}
+            {isSaving && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center animate-in fade-in duration-300">
+                    <div className="bg-white dark:bg-neutral-900 p-8 rounded-3xl shadow-2xl text-center max-w-sm mx-4 border border-zinc-200 dark:border-zinc-800">
+                        <div className="relative w-16 h-16 mx-auto mb-6">
+                            <div className="absolute inset-0 bg-blue-500/20 rounded-full animate-ping" />
+                            <div className="relative w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                                <Loader2 className="w-8 h-8 animate-spin" />
+                            </div>
+                        </div>
+                        <h3 className="text-xl font-black mb-2 dark:text-white">Saving Plan...</h3>
+                        <p className="text-zinc-500 text-sm font-medium">Securing your journey to the cloud</p>
                     </div>
                 </div>
             )}

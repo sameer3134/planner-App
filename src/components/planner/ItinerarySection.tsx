@@ -78,7 +78,7 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
                             whileDrag={{ scale: 1.05, boxShadow: "0 8px 20px rgba(0,0,0,0.12)", zIndex: 100 }}
                             transition={{ type: "spring", stiffness: 500, damping: 30 }}
                             className="bg-white dark:bg-zinc-800 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm cursor-pointer active:cursor-grabbing group relative hover:border-blue-400 dark:hover:border-blue-500/50 transition-colors"
-                        >jk
+                        >
                             <div className="flex items-start gap-4">
                                 <div className="mt-2 text-zinc-300 group-hover:text-zinc-600 transition-colors cursor-grab active:cursor-grabbing">
                                     <GripVertical className="w-5 h-5" />
