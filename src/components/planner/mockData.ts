@@ -42,10 +42,10 @@ export const MOCK_SEARCH_SUGGESTIONS = [
 ];
 
 export const MOCK_FOUND_HOTELS: HotelOption[] = [
-    { id: 'fh1', name: 'Grand Mercure Bangalore', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=1000', pricePerNight: 8500, rating: 5, address: 'Koramangala 3rd Block' },
-    { id: 'fh2', name: 'Lemon Tree Premier', image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&q=80&w=1000', pricePerNight: 6200, rating: 4, address: 'Ulsoor Lake' },
-    { id: 'fh3', name: 'Vivanta Bengaluru', image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=80&w=1000', pricePerNight: 11000, rating: 5, address: 'Residency Road' },
-    { id: 'fh4', name: 'Ibis Bengaluru', image: 'https://images.unsplash.com/photo-1571896349842-6e53ce41e887?auto=format&fit=crop&q=80&w=1000', pricePerNight: 4500, rating: 3, address: 'Hosur Road' },
-    { id: 'fh5', name: 'The Oberoi', image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&q=80&w=1000', pricePerNight: 22000, rating: 5, address: 'MG Road' },
-    { id: 'fh6', name: 'St. Mark\'s Hotel', image: 'https://images.unsplash.com/photo-1455587734955-081b22074882?auto=format&fit=crop&q=80&w=1000', pricePerNight: 7800, rating: 4, address: 'St. Marks Road' },
+    { id: 'fh1', name: 'Grand Mercure Bangalore', image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=1000', pricePerNight: 8500, rating: 5, address: 'Koramangala 3rd Block', lat: 12.9279, lng: 77.6271 },
+    { id: 'fh2', name: 'Lemon Tree Premier', image: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&q=80&w=1000', pricePerNight: 6200, rating: 4, address: 'Ulsoor Lake', lat: 12.9815, lng: 77.6189 },
+    { id: 'fh3', name: 'Vivanta Bengaluru', image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&q=80&w=1000', pricePerNight: 11000, rating: 5, address: 'Residency Road', lat: 12.9734, lng: 77.6136 },
+    { id: 'fh4', name: 'Ibis Bengaluru', image: 'https://images.unsplash.com/photo-1571896349842-6e53ce41e887?auto=format&fit=crop&q=80&w=1000', pricePerNight: 4500, rating: 3, address: 'Hosur Road', lat: 12.9569, lng: 77.6235 },
+    { id: 'fh5', name: 'The Oberoi', image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&q=80&w=1000', pricePerNight: 22000, rating: 5, address: 'MG Road', lat: 12.9727, lng: 77.6167 },
+    { id: 'fh6', name: 'St. Mark\'s Hotel', image: 'https://images.unsplash.com/photo-1455587734955-081b22074882?auto=format&fit=crop&q=80&w=1000', pricePerNight: 7800, rating: 4, address: 'St. Marks Road', lat: 12.9716, lng: 77.6011 },
 ];

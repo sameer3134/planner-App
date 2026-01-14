@@ -1,6 +1,7 @@
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { Navigation, Search, Calendar, ArrowRight, Wallet, RefreshCw, Users, LogOut, User } from 'lucide-react';
+import { PlaceSearch } from './PlaceSearch';
 
 interface PlannerHeaderProps {
     destination: string;
@@ -46,18 +47,27 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                 <div className="flex flex-col gap-1 w-full sm:w-auto">
                     <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Destination</label>
                     <div className="flex items-center gap-2">
-                        <div className="group relative flex-1">
-                            <input
+                        <div
+                            className="group relative flex-1"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && onRegenerate && destination) {
+                                    e.preventDefault();
+                                    onRegenerate();
+                                }
+                            }}
+                        >
+                            <PlaceSearch
                                 value={destination}
-                                onChange={(e) => setDestination(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        onRegenerate && onRegenerate();
+                                onChange={setDestination}
+                                placeholder="Where to? (e.g. Paris)"
+                                className="text-lg lg:text-xl font-bold bg-transparent outline-none placeholder-zinc-300 w-full sm:w-[200px] lg:w-[300px] border-b border-dashed border-zinc-300 hover:border-zinc-400 focus:border-blue-500 transition-colors pb-0.5"
+                                types={['(regions)']}
+                                onPlaceSelect={(place) => {
+                                    // When user selects from dropdown, trigger regeneration
+                                    if (onRegenerate && destination) {
+                                        setTimeout(() => onRegenerate(), 100);
                                     }
                                 }}
-                                className="text-lg lg:text-xl font-bold bg-transparent outline-none placeholder-zinc-300 w-full sm:w-[200px] lg:w-[300px] border-b border-dashed border-zinc-300 hover:border-zinc-400 focus:border-blue-500 transition-colors pb-0.5"
-                                placeholder="Where to? (e.g. Paris)"
                             />
                             <Search className="w-4 h-4 text-zinc-400 absolute right-0 top-1.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
                         </div>

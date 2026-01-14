@@ -259,6 +259,7 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                     type: 'hotel',
                                                     cost: h.pricePerNight,
                                                     description: h.address,
+                                                    address: h.address,
                                                     lat: (h as any).lat || 0, // Ensure these are passed from the AI
                                                     lng: (h as any).lng || 0,
                                                     time: ''

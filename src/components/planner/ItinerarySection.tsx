@@ -1,5 +1,6 @@
 import React from 'react';
 import { MapPin, GripVertical, DollarSign, Trash2, Search, Plus } from 'lucide-react';
+import { PlaceSearch } from './PlaceSearch';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { DayItinerary, Place } from './types';
 import { cn } from './utils';
@@ -13,11 +14,12 @@ interface ItinerarySectionProps {
     handleReorder: (places: any[]) => void;
     handleRemovePlace: (id: string) => void;
     handleAddPlace: () => void;
-    newPlace: { name: string; cost: number; type: 'visit' | 'food' | 'transport' };
+    newPlace: { name: string; cost: number; type: 'visit' | 'food' | 'transport'; lat?: number; lng?: number };
     setNewPlace: (val: any) => void;
     showSuggestions: boolean;
     setShowSuggestions: (val: boolean) => void;
     onPlaceSelect: (id: string | null) => void;
+    selectedHotel?: any; // Using any for now to avoid circular deps or complex imports, or better use HotelOption if imported
 }
 
 export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
@@ -32,7 +34,8 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
     setNewPlace,
     showSuggestions,
     setShowSuggestions,
-    onPlaceSelect
+    onPlaceSelect,
+    selectedHotel
 }) => {
     const activePlaces = itinerary.find(d => d.day === activeDay)?.places || [];
 
@@ -119,6 +122,36 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
                         </Reorder.Item>
                     ))}
                 </Reorder.Group>
+
+                {/* Hotel Return Card - Only show if the itinerary doesn't already end with a hotel place */}
+                {selectedHotel && activePlaces.length > 0 && activePlaces[activePlaces.length - 1].type !== 'hotel' && (
+                    <div
+                        onClick={() => onPlaceSelect('hotel-end')}
+                        className="bg-white dark:bg-zinc-800 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm cursor-pointer group relative hover:border-blue-400 dark:hover:border-blue-500/50 transition-colors mt-3"
+                    >
+                        <div className="flex items-start gap-4">
+                            <div className="mt-2 text-zinc-300 opacity-50 cursor-not-allowed">
+                                <GripVertical className="w-5 h-5" />
+                            </div>
+                            <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-lg shadow-sm border border-zinc-100 select-none bg-indigo-50 text-indigo-500">
+                                🏨
+                            </div>
+                            <div className="flex-1 min-w-0 pt-0.5 select-none">
+                                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 truncate text-[15px]">Back to {selectedHotel.name}</h4>
+                                <p className="text-xs text-zinc-500 font-medium mt-1 line-clamp-2 leading-relaxed">End of day • Rest & Relaxation</p>
+                                <div className="flex items-center gap-3 mt-3 text-xs font-semibold text-zinc-400">
+                                    <span className="flex items-center gap-1 bg-zinc-100 px-2 py-1 rounded-md text-zinc-500">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                                        8:00 PM
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+
+
                 {activePlaces.length === 0 && (
                     <div className="flex flex-col items-center justify-center h-full text-zinc-400 py-12 gap-2">
                         <div className="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center">
@@ -132,71 +165,39 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
             {/* Add Place Footer */}
             <div className="p-4 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 relative z-20 shadow-[0_-5px_20px_rgba(0,0,0,0.02)] shrink-0">
                 <div className="relative">
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 z-10">
                         <Search className="w-4 h-4" />
                     </div>
-                    <input
-                        className="w-full pl-10 pr-12 py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 text-sm font-medium outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-all placeholder:text-zinc-400"
-                        placeholder="Search for places to add..."
+                    <PlaceSearch
                         value={newPlace.name}
-                        onChange={e => {
-                            setNewPlace({ ...newPlace, name: e.target.value });
-                            setShowSuggestions(true);
+                        onChange={(val: string) => setNewPlace({ ...newPlace, name: val })}
+                        onPlaceSelect={(place: any) => {
+                            let type: 'visit' | 'food' | 'transport' = 'visit';
+                            if (place.types?.some((t: string) => ['restaurant', 'food', 'cafe', 'bar'].includes(t))) type = 'food';
+                            else if (place.types?.some((t: string) => ['transit_station', 'subway_station', 'train_station', 'bus_station', 'airport'].includes(t))) type = 'transport';
+
+                            const lat = place.geometry?.location?.lat();
+                            const lng = place.geometry?.location?.lng();
+
+                            setNewPlace({
+                                name: place.name || newPlace.name,
+                                cost: 0,
+                                type: type,
+                                lat,
+                                lng
+                            });
                         }}
-                        onFocus={() => setShowSuggestions(true)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleAddPlace();
-                            }
-                        }}
+                        placeholder="Search for places to add..."
+                        className="w-full pl-10 pr-12 py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 text-sm font-medium outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-all placeholder:text-zinc-400"
+                        types={['establishment', 'geocode']}
                     />
                     <button
                         onClick={handleAddPlace}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-lg hover:bg-blue-700 hover:scale-105 transition-all shadow-sm"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-blue-600 text-white rounded-lg hover:bg-blue-700 hover:scale-105 transition-all shadow-sm z-10"
                     >
                         <Plus className="w-5 h-5" />
                     </button>
                 </div>
-
-                {/* Suggestions Dropdown */}
-                <AnimatePresence>
-                    {showSuggestions && newPlace.name && (
-                        <motion.div
-                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="absolute bottom-full left-4 right-4 bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-zinc-200 dark:border-zinc-800 mb-2 overflow-hidden max-h-72 overflow-y-auto z-50 p-2"
-                        >
-                            <div className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Suggestions</div>
-                            {MOCK_SEARCH_SUGGESTIONS
-                                .filter(s => s.name.toLowerCase().includes(newPlace.name.toLowerCase()))
-                                .map((suggestion) => (
-                                    <div
-                                        key={suggestion.name}
-                                        onClick={() => {
-                                            setNewPlace({ name: suggestion.name, cost: suggestion.estimatedCost, type: suggestion.type as any });
-                                            setShowSuggestions(false);
-                                        }}
-                                        className="p-3 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 cursor-pointer flex justify-between items-center group transition-colors"
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-sm">
-                                                {suggestion.type === 'food' ? "🍔" : suggestion.type === 'transport' ? "🚕" : "📍"}
-                                            </div>
-                                            <div>
-                                                <div className="text-sm font-bold text-zinc-700 dark:text-zinc-200 group-hover:text-blue-600">{suggestion.name}</div>
-                                                <div className="text-[10px] text-zinc-400 uppercase tracking-tight">{suggestion.type}</div>
-                                            </div>
-                                        </div>
-                                        <div className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
-                                            + ₹{suggestion.estimatedCost}
-                                        </div>
-                                    </div>
-                                ))}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
             </div>
         </section>
     );

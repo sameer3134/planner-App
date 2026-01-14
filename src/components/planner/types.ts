@@ -7,6 +7,7 @@ export type Place = {
     description?: string;
     lat?: number;
     lng?: number;
+    address?: string;
 };
 
 export type DayItinerary = {
@@ -23,4 +24,6 @@ export interface HotelOption {
     image: string;
     description?: string; // Optional description
     roomConfiguration?: string; // e.g. "1 Triple Room" or "2 Double Rooms"
+    lat?: number;
+    lng?: number;
 }

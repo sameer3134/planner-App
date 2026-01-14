@@ -17,10 +17,11 @@ import { HotelCard } from "./planner/HotelCard";
 import { BudgetTracker } from "./planner/BudgetTracker";
 import { HotelSearchModal } from "./planner/HotelSearchModal";
 import { MapComponent } from "./planner/MapComponent";
+import { PlaceSearch } from "./planner/PlaceSearch";
 
 // Types & Data & Utils
 import { DayItinerary, HotelOption, Place } from "./planner/types";
-import { MOCK_BANGALORE_ITINERARY, MOCK_HOTELS } from "./planner/mockData";
+import { MOCK_BANGALORE_ITINERARY, MOCK_HOTELS, MOCK_FOUND_HOTELS } from "./planner/mockData";
 import { cn, recalculateDayTimes } from "./planner/utils";
 import { generateItineraryAction } from "@/app/actions/generateItinerary";
 import { Loader2, Sparkles } from "lucide-react";
@@ -42,7 +43,7 @@ export default function Planner({ initialData }: PlannerProps) {
     const [itinerary, setItinerary] = useState<DayItinerary[]>(initialData?.itinerary || []);
     const [activeDay, setActiveDay] = useState(1);
 
-    const [selectedHotel, setSelectedHotel] = useState<HotelOption | null>(initialData?.selectedHotel || MOCK_HOTELS[0]);
+    const [selectedHotel, setSelectedHotel] = useState<HotelOption | null>(initialData?.selectedHotel || MOCK_HOTELS[0] || MOCK_FOUND_HOTELS[0] || null);
     const [budget, setBudget] = useState(initialData?.budget || 15000);
     const [totalCost, setTotalCost] = useState(initialData?.totalCost || 0);
     const [isEditingBudget, setIsEditingBudget] = useState(false);
@@ -50,7 +51,7 @@ export default function Planner({ initialData }: PlannerProps) {
 
     const [breakdown, setBreakdown] = useState(initialData?.breakdown || { hotel: 0, food: 0, transport: 0, visit: 0 });
 
-    const [newPlace, setNewPlace] = useState({ name: '', cost: 0, type: 'visit' as const });
+    const [newPlace, setNewPlace] = useState<{ name: string; cost: number; type: 'visit' | 'food' | 'transport'; lat?: number; lng?: number }>({ name: '', cost: 0, type: 'visit' });
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [showHotelModal, setShowHotelModal] = useState(false);
 
@@ -59,7 +60,7 @@ export default function Planner({ initialData }: PlannerProps) {
     const [roomType, setRoomType] = useState('Deluxe');
     const [isSearchingHotels, setIsSearchingHotels] = useState(false);
     // If we have initial data, use its hotels if available, or fallback
-    const [foundHotels, setFoundHotels] = useState<HotelOption[]>(initialData?.foundHotels || []);
+    const [foundHotels, setFoundHotels] = useState<HotelOption[]>(initialData?.foundHotels || MOCK_FOUND_HOTELS);
 
     const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -303,7 +304,9 @@ export default function Planner({ initialData }: PlannerProps) {
                     type: newPlace.type,
                     time: '...',
                     cost: Number(newPlace.cost),
-                    description: 'Custom added place'
+                    description: 'Custom added place',
+                    lat: newPlace.lat,
+                    lng: newPlace.lng
                 }];
                 return { ...day, places: recalculateDayTimes(rawPlaces) };
             }
@@ -380,17 +383,18 @@ export default function Planner({ initialData }: PlannerProps) {
                             <div className="flex flex-col gap-5">
                                 <div className="space-y-2 text-left">
                                     <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 ml-1">Where are you going?</label>
-                                    <input
+                                    <PlaceSearch
                                         value={destination}
-                                        onChange={(e) => setDestination(e.target.value)}
+                                        onChange={setDestination}
                                         placeholder="e.g. Paris, Tokyo, Bangalore"
+                                        className="w-full p-4 bg-neutral-100 dark:bg-neutral-800 rounded-xl outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-neutral-800 transition-all font-medium"
+                                        types={['(regions)']}
                                         onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
+                                            if (e.key === 'Enter' && destination) {
                                                 e.preventDefault();
                                                 handleGenerate();
                                             }
                                         }}
-                                        className="w-full p-4 bg-neutral-100 dark:bg-neutral-800 rounded-xl outline-none border-2 border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-neutral-800 transition-all font-medium"
                                     />
                                 </div>
 
@@ -468,8 +472,33 @@ export default function Planner({ initialData }: PlannerProps) {
         );
     }
 
+    const handleLocationResolved = (id: string, lat: number, lng: number) => {
+        // 1. Update Selected Hotel if it matches (or if it's one of the hotel markers)
+        if (selectedHotel && (id === selectedHotel.id || id.startsWith('hotel-'))) {
+            // Only update if coords are actually different/new to avoid loops
+            if (!selectedHotel.lat || !selectedHotel.lng || Math.abs(selectedHotel.lat - lat) > 0.0001) {
+                console.log("Updating hotel coordinates from map", { lat, lng });
+                setSelectedHotel(prev => prev ? ({ ...prev, lat, lng }) : null);
+
+                // Also persist to foundHotels so it persists after deselection
+                setFoundHotels(prev => prev.map(h =>
+                    (h.id === selectedHotel.id) ? { ...h, lat, lng } : h
+                ));
+            }
+        }
+
+        // 2. Also check foundHotels directly by ID
+        setFoundHotels(prev => prev.map(h => {
+            if (h.id === id && (!h.lat || !h.lng)) {
+                return { ...h, lat, lng };
+            }
+            return h;
+        }));
+    };
+
     return (
         <div className="min-h-screen lg:h-screen flex flex-col bg-[#F4F7FB] dark:bg-[#0a0a0a] text-zinc-800 dark:text-zinc-100 font-sans lg:overflow-hidden">
+            {/* ... Header ... */}
             <PlannerHeader
                 destination={destination}
                 setDestination={setDestination}
@@ -501,13 +530,57 @@ export default function Planner({ initialData }: PlannerProps) {
                         showSuggestions={showSuggestions}
                         setShowSuggestions={setShowSuggestions}
                         onPlaceSelect={setSelectedPlaceId}
+                        selectedHotel={selectedHotel}
                     />
                 </div>
 
                 <div className="h-[400px] lg:h-full bg-zinc-200 dark:bg-zinc-800 rounded-2xl overflow-hidden shadow-inner relative group">
                     <MapComponent
                         destination={destination || "India"}
-                        places={itinerary.find(d => d.day === activeDay)?.places || []}
+                        onLocationResolved={handleLocationResolved}
+                        places={((): Place[] => {
+                            const dailyPlaces = itinerary.find(d => d.day === activeDay)?.places || [];
+
+                            if (!selectedHotel) return dailyPlaces;
+
+                            // 1. Try to get hotel from state (foundHotels) or use selectedHotel directly
+                            const currentHotel = foundHotels.find(h => h.id === selectedHotel.id) || selectedHotel;
+
+                            // 2. Resolve Coordinates: Check current object -> Check Mock Data (Fallback for stale data)
+                            let hLat = (currentHotel as any).lat || currentHotel.lat;
+                            let hLng = (currentHotel as any).lng || currentHotel.lng;
+
+                            if (!hLat || !hLng) {
+                                // Fallback: Look up in MOCK_FOUND_HOTELS by ID or Name to find coords
+                                const mockMatch = MOCK_FOUND_HOTELS.find(h => h.id === currentHotel.id || h.name === currentHotel.name);
+                                if (mockMatch) {
+                                    hLat = (mockMatch as any).lat;
+                                    hLng = (mockMatch as any).lng;
+                                }
+                            }
+
+                            // 3. If still no coordinates, we can't show it on map UNLESS we have address (MapComponent will geocode)
+                            if ((!hLat || !hLng) && !currentHotel.address) return dailyPlaces;
+
+                            const hotelAsPlace: Place = {
+                                id: currentHotel.id || 'hotel-main',
+                                name: currentHotel.name,
+                                type: 'hotel',
+                                time: 'Start',
+                                cost: 0,
+                                description: 'Your Hotel',
+                                address: currentHotel.address,
+                                lat: hLat,
+                                lng: hLng
+                            };
+
+                            // Start and End at Hotel
+                            return [
+                                { ...hotelAsPlace, id: 'hotel-start', time: '8:00 AM', description: 'Start your day' },
+                                ...dailyPlaces,
+                                { ...hotelAsPlace, id: 'hotel-end', time: '8:00 PM', description: 'Return to hotel' }
+                            ];
+                        })()}
                         className="grayscale-[20%] contrast-[1.1] brightness-[0.95] dark:invert dark:hue-rotate-180 dark:brightness-[0.7]"
                         selectedPlaceId={selectedPlaceId}
                     />
