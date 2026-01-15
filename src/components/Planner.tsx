@@ -42,6 +42,7 @@ export default function Planner({ initialData }: PlannerProps) {
     const [isGenerated, setIsGenerated] = useState(!!initialData);
     const [itinerary, setItinerary] = useState<DayItinerary[]>(initialData?.itinerary || []);
     const [activeDay, setActiveDay] = useState(1);
+    const [currencyCode, setCurrencyCode] = useState<string>(initialData?.currencyCode || 'USD');
 
     const [selectedHotel, setSelectedHotel] = useState<HotelOption | null>(initialData?.selectedHotel || MOCK_HOTELS[0] || MOCK_FOUND_HOTELS[0] || null);
     const [budget, setBudget] = useState(initialData?.budget || 15000);
@@ -55,7 +56,7 @@ export default function Planner({ initialData }: PlannerProps) {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [showHotelModal, setShowHotelModal] = useState(false);
 
-    const [minBudget, setMinBudget] = useState(1000);
+    const [minBudget, setMinBudget] = useState(10);
     const [maxBudget, setMaxBudget] = useState(15000);
     const [roomType, setRoomType] = useState('Deluxe');
     const [isSearchingHotels, setIsSearchingHotels] = useState(false);
@@ -157,6 +158,7 @@ export default function Planner({ initialData }: PlannerProps) {
                 selectedHotel: selectedHotel || null, // Ensure null not undefined
                 foundHotels: foundHotels || [],
                 breakdown, // Save calculated breakdown
+                currencyCode, // Save AI-detected currency
                 createdAt: new Date().toISOString(),
                 status: 'Draft',
                 title: `Trip to ${destination}`,
@@ -267,6 +269,11 @@ export default function Planner({ initialData }: PlannerProps) {
             );
             if (data && data.itinerary) {
                 setItinerary(data.itinerary);
+
+                // Store the AI-detected currency code
+                if (data.currency) {
+                    setCurrencyCode(data.currency);
+                }
 
                 if (data.hotels && data.hotels.length > 0) {
                     setFoundHotels(data.hotels);
@@ -531,6 +538,8 @@ export default function Planner({ initialData }: PlannerProps) {
                         setShowSuggestions={setShowSuggestions}
                         onPlaceSelect={setSelectedPlaceId}
                         selectedHotel={selectedHotel}
+                        destination={destination}
+                        currencyCode={currencyCode}
                     />
                 </div>
 
@@ -538,6 +547,7 @@ export default function Planner({ initialData }: PlannerProps) {
                     <MapComponent
                         destination={destination || "India"}
                         onLocationResolved={handleLocationResolved}
+                        currencyCode={currencyCode}
                         places={((): Place[] => {
                             const dailyPlaces = itinerary.find(d => d.day === activeDay)?.places || [];
 
@@ -600,6 +610,8 @@ export default function Planner({ initialData }: PlannerProps) {
                         setSelectedHotel={setSelectedHotel}
                         setShowHotelModal={setShowHotelModal}
                         travelers={Number(travelers) || 1}
+                        destination={destination}
+                        currencyCode={currencyCode}
                     />
                     <BudgetTracker
                         budget={budget}
@@ -607,6 +619,8 @@ export default function Planner({ initialData }: PlannerProps) {
                         isEditingBudget={isEditingBudget}
                         setIsEditingBudget={setIsEditingBudget}
                         breakdown={breakdown}
+                        destination={destination}
+                        currencyCode={currencyCode}
                     />
                 </div>
             </main>
@@ -627,6 +641,7 @@ export default function Planner({ initialData }: PlannerProps) {
                 foundHotels={foundHotels}
                 setSelectedHotel={setSelectedHotel}
                 travelers={Number(travelers) || 1}
+                currencyCode={currencyCode}
             />
 
             <AlertModal

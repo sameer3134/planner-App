@@ -1,5 +1,6 @@
 import React from 'react';
 import { Wallet } from 'lucide-react';
+import { detectCurrency, formatCurrency } from '@/lib/currency';
 
 interface BudgetTrackerProps {
     budget: number;
@@ -12,6 +13,8 @@ interface BudgetTrackerProps {
         transport: number;
         visit: number;
     };
+    destination: string;
+    currencyCode?: string;
 }
 
 export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
@@ -19,8 +22,13 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
     setBudget,
     isEditingBudget,
     setIsEditingBudget,
-    breakdown
+    breakdown,
+    destination,
+    currencyCode
 }) => {
+    const currencyInfo = detectCurrency(destination, currencyCode);
+    const currencySymbol = currencyInfo.symbol;
+
     return (
         <section className="flex-1 bg-white dark:bg-neutral-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 flex flex-col">
             <h3 className="font-bold flex items-center gap-2 text-zinc-700 dark:text-zinc-200 mb-6">
@@ -30,7 +38,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
             <div className="text-center mb-8 relative group">
                 {isEditingBudget ? (
                     <div className="flex items-center justify-center gap-2">
-                        <span className="text-2xl font-bold text-zinc-400">₹</span>
+                        <span className="text-2xl font-bold text-zinc-400">{currencySymbol}</span>
                         <input
                             type="number"
                             autoFocus
@@ -47,7 +55,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
                         className="text-4xl font-bold text-zinc-900 dark:text-zinc-100 cursor-pointer hover:opacity-80 flex items-center justify-center gap-2"
                         title="Click to edit budget"
                     >
-                        ₹{budget.toLocaleString()}
+                        {formatCurrency(budget, currencyInfo)}
                         <span className="opacity-0 group-hover:opacity-100 text-xs text-blue-500 font-medium transition-opacity ml-2">Edit</span>
                     </div>
                 )}
@@ -60,7 +68,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
                     <div className="flex justify-between text-xs font-semibold text-zinc-500">
                         <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-blue-500"></div> Accommodation</span>
                         <span>{budget > 0 ? Math.round((breakdown.hotel / budget) * 100) : 0}%</span>
-                        <span className="ml-auto text-zinc-400 font-normal">₹{breakdown.hotel}</span>
+                        <span className="ml-auto text-zinc-400 font-normal">{formatCurrency(breakdown.hotel, currencyInfo)}</span>
                     </div>
                     <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
                         <div style={{ width: `${budget > 0 ? (breakdown.hotel / budget) * 100 : 0}%` }} className="h-full bg-blue-500 rounded-full" />
@@ -72,7 +80,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
                     <div className="flex justify-between text-xs font-semibold text-zinc-500">
                         <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-orange-500"></div> Food</span>
                         <span>{budget > 0 ? Math.round((breakdown.food / budget) * 100) : 0}%</span>
-                        <span className="ml-auto text-zinc-400 font-normal">₹{breakdown.food}</span>
+                        <span className="ml-auto text-zinc-400 font-normal">{formatCurrency(breakdown.food, currencyInfo)}</span>
                     </div>
                     <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
                         <div style={{ width: `${budget > 0 ? (breakdown.food / budget) * 100 : 0}%` }} className="h-full bg-orange-500 rounded-full" />
@@ -86,7 +94,7 @@ export const BudgetTracker: React.FC<BudgetTrackerProps> = ({
                     <div className="flex justify-between text-xs font-semibold text-zinc-500">
                         <span className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-emerald-500"></div> Entry Charges</span>
                         <span>{budget > 0 ? Math.round((breakdown.visit / budget) * 100) : 0}%</span>
-                        <span className="ml-auto text-zinc-400 font-normal">₹{breakdown.visit}</span>
+                        <span className="ml-auto text-zinc-400 font-normal">{formatCurrency(breakdown.visit, currencyInfo)}</span>
                     </div>
                     <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
                         <div style={{ width: `${budget > 0 ? (breakdown.visit / budget) * 100 : 0}%` }} className="h-full bg-emerald-500 rounded-full" />

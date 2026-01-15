@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useJsApiLoader, Libraries } from '@react-google-maps/api';
 import { Place } from './types';
 import { Loader2 } from 'lucide-react';
+import { detectCurrency, formatCurrency } from './utils';
 
 const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "AIzaSyA40UXhCkR_Y8Ku2hiHUWZYXVexsp72YU4";
 
@@ -16,15 +17,19 @@ interface MapComponentProps {
     showRoute?: boolean;
     selectedPlaceId?: string | null;
     onLocationResolved?: (id: string, lat: number, lng: number) => void;
+    currencyCode?: string;
 }
 
-export function MapComponent({ destination, places = [], className, showRoute = true, selectedPlaceId, onLocationResolved }: MapComponentProps) {
+export function MapComponent({ destination, places = [], className, showRoute = true, selectedPlaceId, onLocationResolved, currencyCode }: MapComponentProps) {
     const mapRef = useRef<HTMLDivElement>(null);
     const mapInstanceRef = useRef<google.maps.Map | null>(null);
     const markersRef = useRef<google.maps.Marker[]>([]);
     const infoWindowsRef = useRef<google.maps.InfoWindow[]>([]);
     const polylineRef = useRef<google.maps.Polyline | null>(null);
     const animationFrameRef = useRef<number | null>(null);
+
+    // Detect currency for this destination
+    const currencyInfo = detectCurrency(destination, currencyCode);
 
     const { isLoaded, loadError } = useJsApiLoader({
         id: 'google-map-script',
@@ -103,6 +108,10 @@ export function MapComponent({ destination, places = [], className, showRoute = 
                 });
 
                 // Enhanced InfoWindow Design
+                const costDisplay = place.cost > 0
+                    ? `<span style="color: #059669;">${formatCurrency(place.cost, currencyInfo).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`
+                    : '<span style="color: #9ca3af;">Free</span>';
+
                 const infoWindowContent = `
                     <div style="padding: 12px; min-width: 220px; background: white; border-radius: 8px; font-family: system-ui, -apple-system, sans-serif;">
                         <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
@@ -112,7 +121,7 @@ export function MapComponent({ destination, places = [], className, showRoute = 
                         <p style="margin: 0 0 8px 0; font-size: 12px; color: #6b7280; line-height: 1.4;">${place.description || ''}</p>
                         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; border-top: 1px solid #f3f4f6; padding-top: 8px;">
                             <span style="background: #eff6ff; color: #2563eb; padding: 2px 8px; border-radius: 99px; text-transform: capitalize;">${place.type}</span>
-                            ${place.cost > 0 ? `<span style="color: #059669;">₹${place.cost}</span>` : '<span style="color: #9ca3af;">Free</span>'}
+                            ${costDisplay}
                         </div>
                     </div>
                 `;

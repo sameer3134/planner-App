@@ -23,3 +23,6 @@ export const recalculateDayTimes = (places: Place[]): Place[] => {
         return { ...place, time: timeStr };
     });
 };
+
+// Re-export currency utilities for convenience
+export { detectCurrency, formatCurrency, getCurrencySymbol, getCurrencyCode } from "@/lib/currency";

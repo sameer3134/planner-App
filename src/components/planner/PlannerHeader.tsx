@@ -188,6 +188,22 @@ export const PlannerHeader: React.FC<PlannerHeaderProps> = ({
                         )}
                     </div>
                 </div>
+
+                {onRegenerate && (
+                    <>
+                        <div className="h-8 w-px bg-zinc-200 dark:bg-zinc-700 mx-2 hidden lg:block" />
+
+                        <button
+                            onClick={onRegenerate}
+                            disabled={isGenerating}
+                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs lg:text-sm font-bold transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                            title="Regenerate itinerary with new settings"
+                        >
+                            <RefreshCw className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+                            {isGenerating ? 'Updating...' : 'Update Plan'}
+                        </button>
+                    </>
+                )}
             </div>
 
             <div className="flex items-center gap-3 w-full lg:w-auto justify-end">

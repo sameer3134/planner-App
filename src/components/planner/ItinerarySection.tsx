@@ -3,7 +3,7 @@ import { MapPin, GripVertical, DollarSign, Trash2, Search, Plus } from 'lucide-r
 import { PlaceSearch } from './PlaceSearch';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { DayItinerary, Place } from './types';
-import { cn } from './utils';
+import { cn, detectCurrency, formatCurrency } from './utils';
 import { MOCK_SEARCH_SUGGESTIONS } from './mockData';
 
 interface ItinerarySectionProps {
@@ -20,6 +20,8 @@ interface ItinerarySectionProps {
     setShowSuggestions: (val: boolean) => void;
     onPlaceSelect: (id: string | null) => void;
     selectedHotel?: any; // Using any for now to avoid circular deps or complex imports, or better use HotelOption if imported
+    destination: string;
+    currencyCode?: string;
 }
 
 export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
@@ -35,9 +37,12 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
     showSuggestions,
     setShowSuggestions,
     onPlaceSelect,
-    selectedHotel
+    selectedHotel,
+    destination,
+    currencyCode
 }) => {
     const activePlaces = itinerary.find(d => d.day === activeDay)?.places || [];
+    const currencyInfo = detectCurrency(destination, currencyCode);
 
     return (
         <section className="bg-white dark:bg-neutral-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 flex flex-col overflow-hidden h-full ring-1 ring-zinc-950/5 min-h-[500px]">
@@ -49,13 +54,13 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
                     </h2>
                 </div>
                 {/* Day Scroller */}
-                <div className="flex gap-2  pb-2 scrollbar-none -mx-1 px-1">
+                <div className="flex gap-2  pb-2 overflow-x-scroll -mx-1 px-1">
                     {itinerary.map(day => (
                         <button
                             key={day.day}
                             onClick={() => setActiveDay(day.day)}
                             className={cn(
-                                "px-3 lg:px-4 py-1.5 lg:py-2 rounded-lg lg:rounded-xl text-xs lg:text-sm font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
+                                "px-3 lg:px-4 py-1.5  lg:py-2 rounded-lg lg:rounded-xl text-xs lg:text-sm font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
                                 activeDay === day.day
                                     ? "bg-zinc-900 text-white border-zinc-900 shadow-sm scale-105"
                                     : "bg-white text-zinc-500 border-zinc-200 hover:border-zinc-300"
@@ -105,7 +110,7 @@ export const ItinerarySection: React.FC<ItinerarySectionProps> = ({
                                         {place.cost > 0 && (
                                             <span className="flex items-center gap-1 text-green-600 bg-green-50 px-2 py-1 rounded-md">
                                                 {/* <DollarSign className="w-3 h-3" /> */}
-                                                ₹{place.cost}
+                                                {formatCurrency(place.cost, currencyInfo)}
                                             </span>
                                         )}
                                     </div>

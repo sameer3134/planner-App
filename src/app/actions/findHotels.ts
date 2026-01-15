@@ -1,6 +1,6 @@
 "use server";
 
-
+import { detectCurrency } from "@/lib/currency";
 
 export async function findHotelsAction(
     destination: string,
@@ -13,21 +13,22 @@ export async function findHotelsAction(
     const apiKey = process.env.GROK_API_KEY;
     if (!apiKey) throw new Error("API Key missing");
 
-    // GoogleGenerativeAI removed; using Grok API
+    // Detect currency for the destination
+    const currencyInfo = detectCurrency(destination);
+    const currencySymbol = currencyInfo.symbol;
+    const currencyCode = currencyInfo.code;
 
     try {
-        // model removed; constructing fetch request directly
-
         const prompt = `
             You are a hotel booking expert.
             Find 5 hotel options in ${destination} that match these criteria:
-            - Budget Range per Night: ₹${minBudget} - ₹${maxBudget} (Total for ${travelers} travelers)
+            - Budget Range per Night: ${currencySymbol}${minBudget} - ${currencySymbol}${maxBudget} (Total for ${travelers} travelers)
             - Room Preference: ${roomType}
             - Number of Travelers: ${travelers}
             - Specific Requirements: ${requirements || "None"}
 
             Determine the best room configuration for ${travelers} people (e.g., "1 Triple Room", "2 Double Rooms", "1 Family Suite").
-            Prices must be completely realistic for ${destination}.
+            Prices must be completely realistic for ${destination} in ${currencyCode}.
 
             Return a valid JSON object strictly following this schema:
             {
@@ -36,7 +37,7 @@ export async function findHotelsAction(
                         "id": string (unique),
                         "name": string,
                         "rating": number (0-5),
-                        "pricePerNight": number (Total price for all rooms/travelers per night in INR),
+                        "pricePerNight": number (Total price for all rooms/travelers per night in ${currencyCode}),
                         "address": string,
                         "description": string (short highlight),
                         "roomConfiguration": string (e.g. "1 x Triple Room"),
@@ -51,9 +52,10 @@ export async function findHotelsAction(
             1. Strictly respect the budget range.
             2. Provide real hotels with accurate coordinates.
             3. Ensure the room configuration makes sense for ${travelers} people.
+            4. All prices must be in ${currencyCode} (${currencySymbol}).
         `;
 
-        // Call Grok API instead of Gemini
+        // Call Grok API
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {

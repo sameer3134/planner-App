@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HotelOption } from './types';
-import { cn } from './utils';
+import { cn, detectCurrency, formatCurrency } from './utils';
 import { MOCK_FOUND_HOTELS } from './mockData';
 import { MapComponent } from './MapComponent';
 import { findHotelsAction } from '@/app/actions/findHotels';
@@ -23,6 +23,7 @@ interface HotelSearchModalProps {
     foundHotels: HotelOption[];
     setSelectedHotel: (hotel: HotelOption) => void;
     travelers: number;
+    currencyCode?: string;
 }
 
 export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
@@ -40,10 +41,13 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
     setFoundHotels,
     foundHotels,
     setSelectedHotel,
-    travelers
+    travelers,
+    currencyCode
 }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [requirements, setRequirements] = useState("");
+    const currencyInfo = detectCurrency(destination, currencyCode);
+    const currencySymbol = currencyInfo.symbol;
 
     const handleSearch = async () => {
         setIsLoading(true);
@@ -106,8 +110,8 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                         <div
                                                             className="h-full bg-blue-500 absolute transition-all"
                                                             style={{
-                                                                left: `${((minBudget - 300) / (50000 - 300)) * 100}%`,
-                                                                right: `${100 - ((maxBudget - 300) / (50000 - 300)) * 100}%`
+                                                                left: `${((minBudget - 10) / (50000 - 10)) * 100}%`,
+                                                                right: `${100 - ((maxBudget - 10) / (50000 - 10)) * 100}%`
                                                             }}
                                                         />
                                                     </div>
@@ -115,12 +119,12 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                     {/* Min Input */}
                                                     <input
                                                         type="range"
-                                                        min="300"
+                                                        min="10"
                                                         max="50000"
-                                                        step="100"
+                                                        step="10"
                                                         value={minBudget}
                                                         onChange={(e) => {
-                                                            const val = Math.min(Number(e.target.value), maxBudget - 1000);
+                                                            const val = Math.min(Number(e.target.value), maxBudget - 100);
                                                             setMinBudget(val);
                                                         }}
                                                         className="absolute w-full h-2 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md z-30"
@@ -129,27 +133,27 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                     {/* Max Input */}
                                                     <input
                                                         type="range"
-                                                        min="300"
+                                                        min="10"
                                                         max="50000"
-                                                        step="100"
+                                                        step="10"
                                                         value={maxBudget}
                                                         onChange={(e) => {
-                                                            const val = Math.max(Number(e.target.value), minBudget + 1000);
+                                                            const val = Math.max(Number(e.target.value), minBudget + 100);
                                                             setMaxBudget(val);
                                                         }}
                                                         className="absolute w-full h-2 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-blue-500 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md z-40"
                                                     />
                                                 </div>
                                                 <div className="flex justify-between text-[10px] text-zinc-400 font-medium">
-                                                    <span>₹300</span>
-                                                    <span>₹50,000</span>
+                                                    <span>{formatCurrency(10, currencyInfo)}</span>
+                                                    <span>{formatCurrency(50000, currencyInfo)}</span>
                                                 </div>
                                             </div>
 
                                             {/* Inputs */}
                                             <div className="flex items-center gap-4">
                                                 <div className="flex-1 relative">
-                                                    <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">₹</span>
+                                                    <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">{currencySymbol}</span>
                                                     <input
                                                         type="number"
                                                         value={minBudget}
@@ -160,7 +164,7 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                 </div>
                                                 <div className="text-zinc-300">-</div>
                                                 <div className="flex-1 relative">
-                                                    <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">₹</span>
+                                                    <span className="absolute left-3 top-2.5 text-zinc-400 text-sm">{currencySymbol}</span>
                                                     <input
                                                         type="number"
                                                         value={maxBudget}
@@ -236,7 +240,7 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                                         </div>
                                                         <p className="text-[10px] lg:text-xs text-zinc-500 mt-1 truncate">{hotel.address}</p>
                                                         <div className="mt-2 font-bold text-xs lg:text-sm text-zinc-700 dark:text-zinc-300">
-                                                            ₹{hotel.pricePerNight} <span className="text-[10px] lg:text-xs font-normal text-zinc-400">/ night ({travelers > 1 ? `${travelers} guests` : '1 guest'})</span>
+                                                            {formatCurrency(hotel.pricePerNight, currencyInfo)} <span className="text-[10px] lg:text-xs font-normal text-zinc-400">/ night ({travelers > 1 ? `${travelers} guests` : '1 guest'})</span>
                                                         </div>
                                                         {hotel.roomConfiguration && (
                                                             <div className="mt-1 text-[10px] lg:text-xs text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-md inline-block">
@@ -252,6 +256,7 @@ export const HotelSearchModal: React.FC<HotelSearchModalProps> = ({
                                             <MapComponent
                                                 destination={destination || "India"}
                                                 showRoute={false}
+                                                currencyCode={currencyCode}
                                                 // Convert found hotels to 'Place' format for the map
                                                 places={foundHotels.map(h => ({
                                                     id: h.id,

@@ -107,7 +107,7 @@ export default function DashboardPage() {
                 </nav>
 
                 <div className="w-full space-y-6">
-                    <SidebarItem icon={<Settings size={20} />} label="Settings" />
+                    {/* <SidebarItem icon={<Settings size={20} />} label="Settings" /> */}
                     <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 flex items-center gap-3 px-2">
                         {user?.photoURL ? (
                             <img src={user.photoURL} className="w-10 h-10 rounded-xl shadow-inner object-cover" alt="Profile" />
@@ -140,10 +140,7 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                        <button className="p-2.5 bg-white dark:bg-neutral-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-blue-600 transition-all shadow-sm relative">
-                            <Bell className="w-5 h-5" />
-                            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-neutral-900" />
-                        </button>
+
                         <Link href="/">
                             <button className="flex items-center gap-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 px-5 py-2.5 rounded-2xl text-sm font-bold shadow-lg transition-all active:scale-95 hover:shadow-zinc-500/20">
                                 <Plus className="w-4 h-4" />
@@ -181,36 +178,7 @@ export default function DashboardPage() {
                         </motion.p>
                     </div>
 
-                    {/* View Controls & Tabs */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8">
-                        <div className="flex p-1 bg-white dark:bg-neutral-900 rounded-[1.25rem] border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-x-auto scrollbar-none">
-                            {['All', 'Upcoming', 'Draft', 'Past'].map((tab) => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setActiveTab(tab)}
-                                    className={cn(
-                                        "px-6 py-2 rounded-xl text-xs font-black transition-all whitespace-nowrap",
-                                        activeTab === tab
-                                            ? "bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-md"
-                                            : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-                                    )}
-                                >
-                                    {tab}
-                                </button>
-                            ))}
-                        </div>
 
-                        <div className="flex items-center gap-3">
-                            <div className="flex p-1 bg-zinc-100 dark:bg-neutral-800 rounded-xl">
-                                <button onClick={() => setView('grid')} className={cn("p-2 rounded-lg transition-all", view === 'grid' ? "bg-white dark:bg-neutral-700 shadow-sm text-blue-600" : "text-zinc-400")}><LayoutGrid size={18} /></button>
-                                <button onClick={() => setView('list')} className={cn("p-2 rounded-lg transition-all", view === 'list' ? "bg-white dark:bg-neutral-700 shadow-sm text-blue-600" : "text-zinc-400")}><ListIcon size={18} /></button>
-                            </div>
-                            <button className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-neutral-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold text-zinc-600 shadow-sm hover:bg-zinc-50 dark:hover:bg-neutral-800 transition-all">
-                                <Filter size={14} />
-                                Filter
-                            </button>
-                        </div>
-                    </div>
 
                     {/* Plans Feed */}
                     <div className={cn(
@@ -318,7 +286,7 @@ function PlanCard({ plan, index, view, onDelete }: { plan: any, index: number, v
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1, type: "spring", stiffness: 200, damping: 25 }}
-            className="group relative flex flex-col h-[480px] bg-white dark:bg-neutral-900 rounded-[2.5rem] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm hover:shadow-[0_40px_80px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_40px_80px_rgba(0,0,0,0.3)] transition-all duration-700"
+            className="group relative flex flex-col h-[400px] bg-white dark:bg-neutral-900 rounded-[2.5rem] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm hover:shadow-[0_40px_80px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_40px_80px_rgba(0,0,0,0.3)] transition-all duration-700"
         >
             <div className="relative h-56 overflow-hidden">
                 <img
@@ -328,16 +296,7 @@ function PlanCard({ plan, index, view, onDelete }: { plan: any, index: number, v
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
 
-                <div className="absolute top-6 left-6 flex gap-2">
-                    <span className={cn(
-                        "px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest backdrop-blur-md border border-white/20",
-                        plan.status === 'Upcoming' ? "bg-green-500/80 text-white" :
-                            plan.status === 'Draft' ? "bg-blue-500/80 text-white" :
-                                "bg-zinc-900/80 text-white"
-                    )}>
-                        {plan.status}
-                    </span>
-                </div>
+
 
                 <div className="absolute bottom-6 left-6 right-6">
                     <div className="flex items-center gap-2 text-white/70 text-[10px] uppercase font-black tracking-widest mb-1">
@@ -365,7 +324,7 @@ function PlanCard({ plan, index, view, onDelete }: { plan: any, index: number, v
                         </div>
                     </div>
                 </div>
-
+                {/* 
                 <div className="mb-auto">
                     <div className="flex justify-between items-center mb-2">
                         <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Discovery Progress</p>
@@ -379,21 +338,21 @@ function PlanCard({ plan, index, view, onDelete }: { plan: any, index: number, v
                             className="h-full bg-gradient-to-r from-blue-600 to-indigo-400 rounded-full"
                         />
                     </div>
-                </div>
+                </div> */}
 
-                <div className="pt-8 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800">
-                    <div className="flex -space-x-2">
+                <div className="pt-4 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800">
+                    {/* <div className="flex -space-x-2">
                         {[1, 2, 3].map(i => (
                             <div key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-neutral-900 bg-zinc-100 dark:bg-neutral-800 flex items-center justify-center overflow-hidden">
                                 <img src={`https://i.pravatar.cc/150?u=${i + index}`} alt="User" />
                             </div>
-                        ))}
+                        ))} 
                         {participants > 3 && (
                             <div className="w-8 h-8 rounded-full border-2 border-white dark:border-neutral-900 bg-zinc-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-bold text-zinc-400">
                                 +{participants - 3}
                             </div>
                         )}
-                    </div>
+                    </div> */}
 
                     <Link href={`/plan/${plan.id}`} className="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all duration-300">
                         Explore

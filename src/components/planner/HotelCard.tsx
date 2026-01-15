@@ -1,6 +1,7 @@
 import React from 'react';
 import { Hotel, ChevronRight, ArrowRight } from 'lucide-react';
 import { HotelOption } from './types';
+import { detectCurrency, formatCurrency } from '@/lib/currency';
 
 interface HotelCardProps {
     hotels: HotelOption[];
@@ -8,6 +9,8 @@ interface HotelCardProps {
     setSelectedHotel: (hotel: HotelOption) => void;
     setShowHotelModal: (val: boolean) => void;
     travelers: number;
+    destination: string;
+    currencyCode?: string;
 }
 
 export const HotelCard: React.FC<HotelCardProps> = ({
@@ -15,8 +18,12 @@ export const HotelCard: React.FC<HotelCardProps> = ({
     selectedHotel,
     setSelectedHotel,
     setShowHotelModal,
-    travelers
+    travelers,
+    destination,
+    currencyCode
 }) => {
+    const currencyInfo = detectCurrency(destination, currencyCode);
+
     return (
         <section className="bg-white dark:bg-neutral-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 flex flex-col gap-4">
             <div className="flex items-center justify-between">
@@ -35,7 +42,7 @@ export const HotelCard: React.FC<HotelCardProps> = ({
                     value={selectedHotel?.id || hotels[0]?.id || ''}
                     className="w-full p-3 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl appearance-none outline-none font-medium cursor-pointer hover:border-blue-500 transition-colors"
                 >
-                    {hotels.map(h => <option key={h.id} value={h.id}>{h.name} - ₹{h.pricePerNight}/night</option>)}
+                    {hotels.map(h => <option key={h.id} value={h.id}>{h.name} - {formatCurrency(h.pricePerNight, currencyInfo)}/night</option>)}
                 </select>
                 <ChevronRight className="absolute right-3 top-3.5 w-5 h-5 text-zinc-400 rotate-90 pointer-events-none" />
             </div>
@@ -59,7 +66,7 @@ export const HotelCard: React.FC<HotelCardProps> = ({
                             {selectedHotel.rating} Stars
                         </div>
                         <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-md backdrop-blur-md font-bold">
-                            ₹{selectedHotel.pricePerNight} <span className="font-normal text-[10px]">/night ({travelers > 1 ? `${travelers}ppl` : '1ppl'})</span>
+                            {formatCurrency(selectedHotel.pricePerNight, currencyInfo)} <span className="font-normal text-[10px]">/night ({travelers > 1 ? `${travelers}ppl` : '1ppl'})</span>
                         </div>
                     </div>
                     <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">
