@@ -1,6 +1,8 @@
 "use server";
 
 import { parseCurrencyFromCode, updateCurrencyCache } from "@/lib/currency";
+import { itineraryFormat } from "@/lib/aiSchemas";
+import { askGroqForJson } from "@/lib/groq";
 
 export async function generateItineraryAction(destination: string, duration: number, travelers: number = 1, dateRange?: { start: string, end: string }) {
     const apiKey = process.env.GROK_API_KEY;
@@ -70,38 +72,7 @@ export async function generateItineraryAction(destination: string, duration: num
             11. IMPORTANT: All monetary values (cost, pricePerNight) must be realistic for ${destination} in its local currency.
         `;
 
-        // Call Grok API
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                model: 'llama-3.1-8b-instant',
-                messages: [{ role: 'user', content: prompt }],
-                temperature: 0.7,
-            }),
-        });
-
-        if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`Grok API error ${response.status}: ${errText}`);
-        }
-
-        const data = await response.json();
-        const text = data.choices?.[0]?.message?.content ?? '';
-
-        // Robust JSON extraction
-        const jsonStart = text.indexOf('{');
-        const jsonEnd = text.lastIndexOf('}') + 1;
-
-        if (jsonStart === -1 || jsonEnd === 0) {
-            throw new Error('Invalid response format from Grok');
-        }
-
-        const jsonString = text.slice(jsonStart, jsonEnd);
-        const result = JSON.parse(jsonString);
+        const result = await askGroqForJson(apiKey, prompt, itineraryFormat);
 
         // Update currency cache with AI-detected currency
         if (result.currency) {

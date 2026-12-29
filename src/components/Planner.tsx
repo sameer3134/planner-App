@@ -475,6 +475,16 @@ export default function Planner({ initialData }: PlannerProps) {
                         </div>
                     </motion.div>
                 )}
+
+                <AlertModal
+                    isOpen={alertData.isOpen}
+                    onClose={() => setAlertData(prev => ({ ...prev, isOpen: false }))}
+                    title={alertData.title}
+                    message={alertData.message}
+                    type={alertData.type}
+                    actionLabel={alertData.actionLabel}
+                    onAction={alertData.onAction}
+                />
             </div>
         );
     }

@@ -1,6 +1,8 @@
 "use server";
 
 import { detectCurrency } from "@/lib/currency";
+import { hotelsFormat } from "@/lib/aiSchemas";
+import { askGroqForJson } from "@/lib/groq";
 
 export async function findHotelsAction(
     destination: string,
@@ -55,37 +57,7 @@ export async function findHotelsAction(
             4. All prices must be in ${currencyCode} (${currencySymbol}).
         `;
 
-        // Call Grok API
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                model: 'llama-3.1-8b-instant',
-                messages: [{ role: 'user', content: prompt }],
-                temperature: 0.7,
-            }),
-        });
-
-        if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`Grok API error ${response.status}: ${errText}`);
-        }
-
-        const data = await response.json();
-        const text = data.choices?.[0]?.message?.content ?? '';
-
-        const jsonStart = text.indexOf('{');
-        const jsonEnd = text.lastIndexOf('}') + 1;
-
-        if (jsonStart === -1 || jsonEnd === 0) {
-            throw new Error("Invalid response format from AI");
-        }
-
-        const jsonString = text.slice(jsonStart, jsonEnd);
-        return JSON.parse(jsonString);
+        return await askGroqForJson(apiKey, prompt, hotelsFormat);
     } catch (error: any) {
         console.error("Grok Hotel Search Error:", error);
         throw new Error(error.message || "Failed to find hotels");
